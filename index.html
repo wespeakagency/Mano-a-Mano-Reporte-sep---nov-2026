@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Esfuerzos Lendera · mapa de recorridos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black: #050505;
+      --offblack: #0a0a0a;
+      --panel: rgba(255,255,255,.045);
+      --line: rgba(255,255,255,.12);
+      --muted: rgba(255,255,255,.54);
+      --soft: rgba(255,255,255,.72);
+      --white: #fff;
+      --green: #b9ffb4;
+      --amber: #ffd89a;
+      --cyan: #b8efff;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--white);
+      background:
+        radial-gradient(circle at 88% 3%, rgba(255,255,255,.1), transparent 24rem),
+        radial-gradient(circle at 10% 28%, rgba(255,255,255,.05), transparent 30rem),
+        var(--black);
+      font-family: Montserrat, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "LENDERA";
+      position: fixed;
+      inset: 22vh -9vw auto auto;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(255,255,255,.045);
+      font-size: clamp(6rem, 18vw, 18rem);
+      font-weight: 900;
+      letter-spacing: -.08em;
+      transform: rotate(90deg);
+      pointer-events: none;
+      z-index: -1;
+    }
+    a { color: inherit; }
+    .shell { width: min(1480px, calc(100% - 48px)); margin: 0 auto; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(5,5,5,.76);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .topbar-inner { min-height: 70px; display:flex; align-items:center; justify-content:space-between; gap:24px; }
+    .brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+    .brand-mark { width: 34px; height: 34px; border: 1px solid rgba(255,255,255,.55); border-radius: 50%; display:grid; place-items:center; font-size:11px; font-weight:800; letter-spacing:-.08em; }
+    .brand-word { font-size: 13px; font-weight: 800; letter-spacing: .18em; }
+    .top-meta { color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+    .hero { padding: 86px 0 54px; position: relative; }
+    .eyebrow { display:flex; align-items:center; gap:10px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing:.2em; text-transform:uppercase; }
+    .eyebrow::before { content:""; width: 34px; height:1px; background:var(--white); box-shadow: 0 0 14px rgba(255,255,255,.6); }
+    h1 { max-width: 1050px; margin: 24px 0 20px; font-size: clamp(3.4rem, 8vw, 8.5rem); line-height: .86; letter-spacing: -.085em; font-weight: 900; text-transform: uppercase; }
+    h1 .outline { color:transparent; -webkit-text-stroke: 1px rgba(255,255,255,.76); filter: drop-shadow(0 0 8px rgba(255,255,255,.16)); }
+    .hero-copy { max-width: 720px; margin:0; color: var(--soft); font-size: clamp(1rem, 1.45vw, 1.2rem); line-height: 1.7; font-weight: 300; }
+    .hero-copy strong { color: var(--white); font-weight: 700; }
+    .source-link { display:inline-flex; align-items:center; gap:8px; margin-top:24px; padding:11px 15px; border:1px solid var(--line); border-radius:999px; color:var(--soft); font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; text-decoration:none; transition:.2s ease; }
+    .source-link:hover { border-color:var(--white); box-shadow:0 0 25px rgba(255,255,255,.18); color:var(--white); }
+    .stats { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:12px; margin: 24px 0 38px; }
+    .stat { min-height: 114px; padding:18px; border:1px solid rgba(255,255,255,.1); border-radius:18px; background:linear-gradient(140deg, rgba(255,255,255,.07), rgba(255,255,255,.018)); }
+    .stat-num { display:block; font-size: 42px; line-height: .9; font-weight: 800; letter-spacing: -.07em; }
+    .stat-label { display:block; margin-top:14px; color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+    .toolbar { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin:0 0 24px; }
+    .filters { display:flex; flex-wrap:wrap; gap:8px; }
+    .filter { appearance:none; cursor:pointer; border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.03); color:var(--muted); padding:10px 14px; font:700 10px Montserrat, sans-serif; letter-spacing:.13em; text-transform:uppercase; transition:.2s ease; }
+    .filter:hover, .filter.active { background:var(--white); border-color:var(--white); color:var(--black); }
+    .search { width:min(330px,100%); padding:12px 15px; border:1px solid var(--line); border-radius:999px; outline:0; background:rgba(255,255,255,.04); color:var(--white); font:500 12px Montserrat, sans-serif; }
+    .search::placeholder { color:rgba(255,255,255,.35); }
+    .search:focus { border-color:rgba(255,255,255,.6); box-shadow:0 0 20px rgba(255,255,255,.1); }
+    .legend { display:flex; align-items:center; gap:16px; margin:0 0 20px; color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .legend span { display:inline-flex; align-items:center; gap:7px; }
+    .dot { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 12px rgba(185,255,180,.8); }
+    .dot.paused { background:var(--amber); box-shadow:0 0 12px rgba(255,216,154,.65); }
+    .journeys { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; align-items:start; padding-bottom:60px; }
+    .journey { position:relative; min-width:0; border:1px solid rgba(255,255,255,.11); border-radius:22px; background:linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.018)); overflow:hidden; box-shadow:0 18px 60px rgba(0,0,0,.28); }
+    .journey::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(135deg, rgba(255,255,255,.08), transparent 26%, transparent 74%, rgba(255,255,255,.035)); opacity:.55; }
+    .journey-head { position:relative; z-index:1; padding:24px 22px 20px; border-bottom:1px solid rgba(255,255,255,.09); }
+    .journey-index { color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.2em; }
+    .journey h2 { margin:12px 0 8px; font-size:clamp(1.35rem, 2.2vw, 2rem); line-height:1; letter-spacing:-.055em; text-transform:uppercase; }
+    .journey-intro { margin:0; color:var(--muted); font-size:11px; line-height:1.6; }
+    .journey-head .count { display:inline-flex; margin-top:16px; padding:6px 9px; border:1px solid var(--line); border-radius:999px; color:var(--soft); font-size:9px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    .cards { position:relative; z-index:1; padding:14px; display:grid; gap:12px; }
+    .card { position:relative; padding:17px; border:1px solid rgba(255,255,255,.1); border-radius:17px; background:rgba(6,6,6,.64); transition:.24s ease; }
+    .card:hover { transform:translateY(-2px); border-color:rgba(255,255,255,.32); box-shadow:0 0 24px rgba(255,255,255,.07); }
+    .card.is-hidden { display:none; }
+    .card-top { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+    .card-title { margin:0; font-size:14px; line-height:1.25; letter-spacing:-.03em; }
+    .status { display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; padding:6px 8px; border-radius:999px; border:1px solid rgba(185,255,180,.28); color:var(--green); background:rgba(185,255,180,.07); font-size:8px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+    .status.paused { border-color:rgba(255,216,154,.3); color:var(--amber); background:rgba(255,216,154,.07); }
+    .status::before { content:""; width:5px; height:5px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; }
+    .path { display:grid; gap:8px; margin:17px 0 14px; }
+    .step { display:grid; grid-template-columns: 74px 1fr; gap:10px; align-items:start; }
+    .step-label { color:rgba(255,255,255,.36); font-size:8px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+    .step-value { color:var(--soft); font-size:10px; line-height:1.45; }
+    .step-value strong { color:var(--white); font-weight:700; }
+    .kpi { display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:14px; }
+    .kpi-box { min-height:58px; padding:10px; border:1px solid rgba(255,255,255,.08); border-radius:11px; background:rgba(255,255,255,.03); }
+    .kpi-label { display:block; color:rgba(255,255,255,.37); font-size:8px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    .kpi-value { display:block; margin-top:6px; color:var(--white); font-size:10px; line-height:1.35; font-weight:600; }
+    .missing { margin-top:10px; padding:11px 12px; border-left:2px solid rgba(255,216,154,.75); background:rgba(255,216,154,.06); color:rgba(255,255,255,.68); font-size:9px; line-height:1.5; }
+    .missing strong { color:var(--amber); font-size:8px; letter-spacing:.13em; text-transform:uppercase; }
+    .empty { display:none; padding:32px 18px 38px; color:var(--muted); font-size:11px; text-align:center; }
+    .footer { padding:28px 0 46px; border-top:1px solid rgba(255,255,255,.09); color:var(--muted); font-size:10px; line-height:1.65; }
+    .footer strong { color:var(--white); }
+    @media (max-width: 1050px) {
+      .journeys { grid-template-columns:1fr; }
+      .cards { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    }
+    @media (max-width: 680px) {
+      .shell { width:min(100% - 28px, 1480px); }
+      .top-meta { display:none; }
+      .hero { padding-top:56px; }
+      h1 { font-size:clamp(3.1rem, 17vw, 6rem); }
+      .stats { grid-template-columns:repeat(2, minmax(0,1fr)); }
+      .toolbar { align-items:stretch; }
+      .search { width:100%; }
+      .cards { grid-template-columns:1fr; }
+      .kpi { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#top" aria-label="Lendera, mapa de esfuerzos">
+        <span class="brand-mark">L</span><span class="brand-word">LENDERA</span>
+      </a>
+      <span class="top-meta">Mapa de esfuerzos · 2026</span>
+    </div>
+  </header>
+
+  <main id="top" class="shell">
+    <section class="hero">
+      <div class="eyebrow">señal, no ruido</div>
+      <h1>Esfuerzos de comunicación<br><span class="outline">por audiencia.</span></h1>
+      <p class="hero-copy">Visual de los esfuerzos de comunicación de Lendera, ordenados por audiencia para leer <strong>qué activa el contacto, qué sale, quién lo opera y qué ocurre después</strong>. Los KPI son los indicadores declarados en la hoja; los faltantes señalan la evidencia que todavía no aparece en el insumo.</p>
+      <a class="source-link" href="https://docs.google.com/spreadsheets/d/1__WGSkIho69gN6fSrLSIK1SL4lzAjat32c9fVuEBqLA/edit?usp=sharing" target="_blank" rel="noreferrer">Abrir fuente en Google Sheets ↗</a>
+    </section>
+
+    <section class="stats" aria-label="Resumen">
+      <div class="stat"><span class="stat-num">11</span><span class="stat-label">esfuerzos en la hoja</span></div>
+      <div class="stat"><span class="stat-num">09</span><span class="stat-label">activos hoy</span></div>
+      <div class="stat"><span class="stat-num">02</span><span class="stat-label">pausados / pendientes</span></div>
+      <div class="stat"><span class="stat-num">03</span><span class="stat-label">recorridos por audiencia</span></div>
+    </section>
+
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filtrar esfuerzos">
+        <button class="filter active" data-filter="all">Todo</button>
+        <button class="filter" data-filter="Activo">Operando</button>
+        <button class="filter" data-filter="Pausado">Pendiente</button>
+      </div>
+      <input class="search" type="search" placeholder="Buscar canal, KPI, responsable…" aria-label="Buscar dentro de los esfuerzos">
+    </div>
+    <div class="legend"><span><i class="dot"></i> activo</span><span><i class="dot paused"></i> pausado / pendiente</span></div>
+
+    <section class="journeys" aria-label="Recorridos por audiencia">
+      <article class="journey" data-audience="Retail">
+        <div class="journey-head">
+          <div class="journey-index">01 / 03</div>
+          <h2>Inversionistas<br>retail</h2>
+          <p class="journey-intro">Captación, activación y reactivación de inversión a través de comunicación recurrente.</p>
+          <span class="count">9 esfuerzos · 7 activos</span>
+        </div>
+        <div class="cards">
+          <article class="card" data-status="Activo" data-search="retail correo texto imagen nuevas oportunidades cada se publica nueva oportunidad lendera admin lendera fondeo activo">
+            <div class="card-top"><h3 class="card-title">Correo de oportunidad</h3><span class="status">Activo</span></div>
+            <div class="path">
+              <div class="step"><span class="step-label">Activa</span><span class="step-value">Cada vez que se publica una <strong>nueva oportunidad</strong>.</span></div>
+              <div class="step"><span class="step-label">Se envía</span><span class="step-value"><strong>Texto e imagen</strong> con nuevas oportunidades.</span></div>
+              <div class="step"><span class="step-label">Canal</span><span class="step-value">Admin Lendera · correo.</span></div>
+              <div class="step"><span class="step-label">Lleva</span><span class="step-value">Lendera.</span></div>
+              <div class="step"><span class="step-label">Después</span><span class="step-value">La persona conoce la oportunidad y puede <strong>fondearla</strong>.</span></div>
+            </div>
+            <div class="kpi"><div class="kpi-box"><span class="kpi-label">KPI declarado</span><span class="kpi-value">Fondeo</span></div><div class="kpi-box"><span class="kpi-label">Fuente</span><span class="kpi-value">Admin Lendera</span></div></div>
+            <div class="missing"><strong>Falta medir</strong><br>Envíos, aperturas, clics y conversión de correo a fondeo por oportunidad.</div>
+          </article>
+
+          <article class="card" data-status="Pausado" data-search="retail pauta artes beneficios invertir temporalidades wespeak meta registros pausado">
+            <div class="card-top"><h3 class="card-title">Pauta para registros</h3><span class="status paused">Pausado</span></div>
+            <div class="path">
+              <div class="step"><span class="step-label">Activa</span><span class="step-value">Campañas por <strong>temporalidades</strong>.</span></div>
+              <div class="step"><span class="step-label">Se envía</span><span class="step-value"><strong>Artes</strong> sobre beneficios de invertir en Lendera.</span></div>
+              <div class="step"><span class="step-label">Canal</span><span class="step-value">Meta.</span></div>
+              <div class="step"><span class="step-label">Lleva</span><span class="step-value">We Speak.</span></div>
+              <div class="step"><span class="step-label">Después</span><span class="step-value">Una persona interesada se <strong>registra</strong> como inversionista.</span></div>
+            </div>
+            <div class="kpi"><div class="kpi-box"><span class="kpi-label">KPI declarado</span><span class="kpi-value">Registros</span></div><div class="kpi-box"><span class="kpi-label">Fuente</span><span class="kpi-value">Meta</span></div></div>
+            <div class="missing"><strong>Falta medir</strong><br>Inversión, alcance, costo por registro y calidad de los registros atribuibles.</div>
+          </article>
+
+          <article class="card" data-status="Activo" data-search="retail correo reminder texto imagen proyectos activos semanal wespeak benchmark fondeo activo">
+            <div class="card-top"><h3 class="card-title">Recordatorio de fondeo</h3><span class="status">Activo</span></div>
+            <div class="path">
+              <div class="step"><span class="step-label">Activa</span><span class="step-value">Recordatorio <strong>semanal</strong>.</span></div>
+              <div class="step"><span class="step-label">Se envía</span><span class="step-value"><strong>Texto e imagen</strong> de proyectos activos.</span></div>
+              <div class="step"><span class="step-label">Canal</span><span class="step-value">Benchmark · correo.</span></div>
+              <div class="step"><span class="step-label">Lleva</span><span class="step-value">We Speak.</span></div>
+              <div class="step"><span class="step-label">Después</span><span class="step-value">La persona vuelve a la oportunidad e <strong>invierte</strong>.</span></div>
+            </div>
+            <div class="kpi"><div class="kpi-box"><span class="kpi-label">KPI declarado</span><span class="kpi-value">Fondeo</span></div><div class="kpi-box"><span class="kpi-label">Fuente</span><span class="kpi-value">Benchmark</span></div></div>
+            <div class="missing"><strong>Falta medir</strong><br>Clics, recurrencia, aportación incremental y fondeo posterior al reminder.</div>
+          </article>
+
+          <article class="card" data-status="Pausado" data-search="retail correo encuesta experiencia inversionistas activos temporalidades wespeak benchmark respuestas encuesta pausado">
+            <div class="card-top"><h3 class="card-title">Encuesta de experiencia</h3><span class="status paused">Pausado</span></div>
+            <div class="path">
+              <div class="step"><span class="step-label">Activa</span><span class="step-value">Encuesta por <strong>temporalidades</strong>.</span></div>
+              <div class="step"><span class="step-label">Se envía</span><span class="step-value"><strong>Encuesta</strong> de experiencia de inversión.</span></div>
+              <div class="step"><span class="step-label">Canal</span><span class="step-value">Benchmark · correo.</span></div>
+              <div class="step"><span class="step-label">Lleva</span><span class="step-value">We Speak.</span></div>
+              <div class="step"><span class="step-label">Después</span><span class="step-value">Se recopila feedback para mejorar la experiencia.</span></div>
+            </div>
+            <div class="kpi"><div class="kpi-box"><span class="kpi-label">KPI declarado</span><span class="kpi-value">Respuestas a encuesta</span></div><div class="kpi-box"><span class="kpi-label">Fuente</span><span class="kpi-value">Benchmark</span></div></div>
+            <div class="missing"><strong>Falta medir</strong><br>Volumen de respuesta, temas recurrentes y acciones derivadas del feedback.</div>
+          </article>
+
+          <article class="card" data-status="Activo" data-search="retail inactivos correo encuesta no activaron cuenta invirtieron temporalidades wespeak benchmark respuestas encuesta activo">
+            <div class="card-top"><h3 class="card-title">Encuesta a inactivos</h3><span class="status">Activo</span></div>
+            <div class="path">
+              <div class="step"><span class="step-label">Activa</span><span class="step-value">Detectar inversionistas que no activaron cuenta ni invirtieron.</span></div>
+              <div class="step"><span class="step-label">Se envía</span><span class="step-value"><strong>Encuesta</strong> para entender el motivo de inactividad.</span></div>
+              <div class="step"><span class="step-label">Canal</span><span class="step-value">Benchmark · correo.</span></div>
+              <div class="step"><span class="step-label">Lleva</span><span class="step-value">We Speak.</span></div>
+              <div class="step"><span class="step-label">Después</span><span class="step-value">Se obtiene diagnóstico para diseñar una <strong>reactivación</strong>.</span></div>
+            </div>
+            <div class="kpi"><div class="kpi-box"><span class="kpi-label">KPI declarado</span><span class="kpi-value">Respuestas a encuesta</span></div><div class="kpi-box"><span class="kpi-label">Fuente</span><span class="kpi-value">Benchmark</span></div></div>
+            <div class="missing"><strong>Falta medir</strong><br>Motivos de inactividad, tasa de respuesta y acciones de reactivación posteriores.</div>
+          </article>
+
+          <article class="card" data-status="Activo" data-search="retail correo resultados lendera logros año diciembre wespeak lendera benchmark aperturas activo">
+            <div class="card-top"><h3 class="card-title">Resultados anuales</h3><span class="status">Activo</span></div>
+            <div class="path">
+              <div class="step"><span class="step-label">Activa</span><span class="step-value">Cierre anual, <strong>cada diciembre</strong>.</span></div>
+              <div class="step"><span class="step-label">Se envía</span><span class="step-value"><strong>Resultados Lendera</strong> y logros del año.</span></div>
+              <div class="step"><span class="step-label">Canal</span><span class="step-value">Benchmark · correo.</span></div>
+              <div class="step"><span class="step-label">Lleva</span><span class="step-value">We Speak / Lendera.</span></div>
+              <div class="step"><span class="step-label">Después</span><span class="step-value">Se refuerza confianza y continuidad de inversión.</span></div>
+            </div>
+            <div class="kpi"><div class="kpi-box"><span class="kpi-label">KPI declarado</span><span class="kpi-value">Aperturas de correo</span></div><div class="kpi-box"><span class="kpi-label">Fuente</span><span class="kpi-value">Benchmark</span></div></div>
+            <div class="missing"><strong>Falta medir</strong><br>CTR, inversión o reinversión posterior y comparación contra el año anterior.</div>
+          </article>
+
+          <article class="card" data-status="Activo" data-search="retail correo comunicados noticias actualizaciones oportunidades benchmark aperturas activo">
+            <div class="card-top"><h3 class="card-title">Actualizaciones de proyectos</h3><span class="status">Activo</span></div>
+            <div class="path">
+              <div class="step"><span class="step-label">Activa</span><span class="step-value">Actualizaciones de proyectos; la hoja no define cadencia.</span></div>
+              <div class="step"><span class="step-label">Se envía</span><span class="step-value"><strong>Noticias y actualizaciones</strong> de oportunidades.</span></div>
+              <div class="step"><span class="step-label">Canal</span><span class="step-value">Benchmark · correo.</span></div>
+              <div class="step"><span class="step-label">Lleva</span><span class="step-value">We Speak / Lendera.</span></div>
+              <div class="step"><span class="step-label">Después</span><span class="step-value">La persona recibe contexto y puede continuar el seguimiento.</span></div>
+            </div>
+            <div class="kpi"><div class="kpi-box"><span class="kpi-label">KPI declarado</span><span class="kpi-value">Aperturas de correo</span></div><div class="kpi-box"><span class="kpi-label">Fuente</span><span class="kpi-value">Benchmark</span></div></div>
+            <div class="missing"><strong>Falta medir</strong><br>Cadencia operativa, clics, lectura de actualización y acción posterior.</div>
+          </article>
+
+          <article class="card" data-status="Activo" data-search="retail correo aniversario abril lendera benchmark aperturas activo">
+            <div class="card-top"><h3 class="card-title">Aniversario por correo</h3><span class="status">Activo</span></div>
+            <div class="path">
+              <div class="step"><span class="step-label">Activa</span><span class="step-value">Aniversario Lendera, <strong>cada abril</strong>.</span></div>
+              <div class="step"><span class="step-label">Se envía</span><span class="step-value"><strong>Mensaje de aniversario</strong>.</span></div>
+              <div class="step"><span class="step-label">Canal</span><span class="step-value">Benchmark · correo.</span></div>
+              <div class="step"><span class="step-label">Lleva</span><span class="step-value">We Speak.</span></div>
+              <div class="step"><span class="step-label">Después</span><span class="step-value">Se fortalece vínculo con la marca.</span></div>
+            </div>
+            <div class="kpi"><div class="kpi-box"><span class="kpi-label">KPI declarado</span><span class="kpi-value">Aperturas de correo</span></div><div class="kpi-box"><span class="kpi-label">Fuente</span><span class="kpi-value">Benchmark</span></div></div>
+            <div class="missing"><strong>Falta medir</strong><br>CTR, respuestas y activación o reinversión posterior al envío.</div>
+          </article>
+
+          <article class="card" data-status="Activo" data-search="retail post aniversario abril lendera meta engagement activo">
+            <div class="card-top"><h3 class="card-title">Aniversario en Meta</h3><span class="status">Activo</span></div>
+            <div class="path">
+              <div class="step"><span class="step-label">Activa</span><span class="step-value">Aniversario Lendera, <strong>cada abril</strong>.</span></div>
+              <div class="step"><span class="step-label">Se publica</span><span class="step-value"><strong>Post de aniversario</strong>.</span></div>
+              <div class="step"><span class="step-label">Canal</span><span class="step-value">Meta · post.</span></div>
+              <div class="step"><span class="step-label">Lleva</span><span class="step-value">We Speak.</span></div>
+              <div class="step"><span class="step-label">Después</span><span class="step-value">Se genera interacción y presencia de marca.</span></div>
+            </div>
+            <div class="kpi"><div class="kpi-box"><span class="kpi-label">KPI declarado</span><span class="kpi-value">Engagement</span></div><div class="kpi-box"><span class="kpi-label">Fuente</span><span class="kpi-value">Meta</span></div></div>
+            <div class="missing"><strong>Falta medir</strong><br>Alcance, clics, registros y señales de inversión provenientes del post.</div>
+          </article>
+        </div>
+        <div class="empty">No hay esfuerzos que coincidan con este filtro.</div>
+      </article>
+
+      <article class="journey" data-audience="Institucionales">
+        <div class="journey-head">
+          <div class="journey-index">02 / 03</div>
+          <h2>Inversionistas<br>institucionales</h2>
+          <p class="journey-intro">Contacto directo para presentar oportunidades activas y abrir conversaciones de fondeo.</p>
+          <span class="count">1 esfuerzo · 1 activo</span>
+        </div>
+        <div class="cards">
+          <article class="card" data-status="Activo" data-search="institucionales mensaje wa texto one pager proyectos activos lendera whatsapp fondeo activo">
+            <div class="card-top"><h3 class="card-title">One Pager por WhatsApp</h3><span class="status">Activo</span></div>
+            <div class="path">
+              <div class="step"><span class="step-label">Activa</span><span class="step-value">Hay <strong>proyectos activos</strong> para invertir.</span></div>
+              <div class="step"><span class="step-label">Se envía</span><span class="step-value"><strong>Texto y One Pager</strong> de la oportunidad.</span></div>
+              <div class="step"><span class="step-label">Canal</span><span class="step-value">WhatsApp.</span></div>
+              <div class="step"><span class="step-label">Lleva</span><span class="step-value">Lendera.</span></div>
+              <div class="step"><span class="step-label">Después</span><span class="step-value">La institución evalúa y puede <strong>fondear</strong> la oportunidad.</span></div>
+            </div>
+            <div class="kpi"><div class="kpi-box"><span class="kpi-label">KPI declarado</span><span class="kpi-value">Fondeo</span></div><div class="kpi-box"><span class="kpi-label">Fuente</span><span class="kpi-value">WhatsApp</span></div></div>
+            <div class="missing"><strong>Falta medir</strong><br>Entregados, leídos, respuestas, reuniones, monto propuesto y monto fondeado.</div>
+          </article>
+        </div>
+        <div class="empty">No hay esfuerzos que coincidan con este filtro.</div>
+      </article>
+
+      <article class="journey" data-audience="Solicitantes">
+        <div class="journey-head">
+          <div class="journey-index">03 / 03</div>
+          <h2>Solicitantes</h2>
+          <p class="journey-intro">Comunicación de producto para convertir interés en solicitudes de crédito y financiamiento.</p>
+          <span class="count">1 esfuerzo · 1 activo</span>
+        </div>
+        <div class="cards">
+          <article class="card" data-status="Activo" data-search="solicitantes correo texto beneficios crédito simple factoraje copropiedad temporalidades wespeak benchmark solicitudes activo">
+            <div class="card-top"><h3 class="card-title">Correo de productos</h3><span class="status">Activo</span></div>
+            <div class="path">
+              <div class="step"><span class="step-label">Activa</span><span class="step-value">Campañas por <strong>temporalidades</strong>.</span></div>
+              <div class="step"><span class="step-label">Se envía</span><span class="step-value"><strong>Texto</strong> sobre crédito simple, factoraje y copropiedad.</span></div>
+              <div class="step"><span class="step-label">Canal</span><span class="step-value">Benchmark · correo.</span></div>
+              <div class="step"><span class="step-label">Lleva</span><span class="step-value">We Speak.</span></div>
+              <div class="step"><span class="step-label">Después</span><span class="step-value">La persona entiende el producto y envía una <strong>solicitud</strong>.</span></div>
+            </div>
+            <div class="kpi"><div class="kpi-box"><span class="kpi-label">KPI declarado</span><span class="kpi-value">Solicitudes</span></div><div class="kpi-box"><span class="kpi-label">Fuente</span><span class="kpi-value">Benchmark</span></div></div>
+            <div class="missing"><strong>Falta medir</strong><br>Envíos, aperturas, clics, solicitudes por producto y conversión de correo a solicitud.</div>
+          </article>
+        </div>
+        <div class="empty">No hay esfuerzos que coincidan con este filtro.</div>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <strong>Lectura rápida:</strong> el sistema ya opera principalmente sobre correo, Meta y WhatsApp; la hoja declara el KPI, pero no trae valores, fechas de corte ni trazabilidad completa del paso entre contacto y resultado. Las notas “Falta medir” son una guía de cierre de medición, no datos agregados del Excel.
+    </footer>
+  </main>
+
+  <script>
+    const filters = [...document.querySelectorAll('.filter')];
+    const journeys = [...document.querySelectorAll('.journey')];
+    const search = document.querySelector('.search');
+    let activeFilter = 'all';
+
+    function render() {
+      const q = search.value.trim().toLowerCase();
+      journeys.forEach(journey => {
+        let visible = 0;
+        journey.querySelectorAll('.card').forEach(card => {
+          const statusOk = activeFilter === 'all' || card.dataset.status === activeFilter;
+          const searchOk = !q || card.dataset.search.includes(q);
+          const show = statusOk && searchOk;
+          card.classList.toggle('is-hidden', !show);
+          if (show) visible++;
+        });
+        journey.querySelector('.empty').style.display = visible ? 'none' : 'block';
+      });
+    }
+    filters.forEach(button => button.addEventListener('click', () => {
+      filters.forEach(item => item.classList.remove('active'));
+      button.classList.add('active');
+      activeFilter = button.dataset.filter;
+      render();
+    }));
+    search.addEventListener('input', render);
+  </script>
+</body>
+</html>
